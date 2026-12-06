@@ -10,10 +10,10 @@ export interface User {
 
 export interface JobPreference {
   id?: string;
-  user_id?: string;
   job_title: string;
   location: string;
   distance: number;
+  hit_count?: number;
 }
 
 export interface NotificationLog {

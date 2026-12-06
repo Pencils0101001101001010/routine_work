@@ -14,6 +14,7 @@ export default function Preferences() {
     location: "",
     distance: 20,
   });
+
   const [jobPreference, setJobPreferences] = useState<JobPreference[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -173,6 +174,11 @@ export default function Preferences() {
                     <span>{j.location}</span>
                     <span>{j.distance} km</span>
                   </div>
+                  <div className="flex justify-between text-sm  mb-5">
+                    <span>Hits on pref</span>
+                    <span>{j.hit_count}</span>
+                  </div>
+
                   <AuthButton
                     type="button"
                     onClick={() => onDelete(j.id)}
@@ -194,6 +200,8 @@ export default function Preferences() {
                   <TableHead title="Job Title" />
                   <TableHead title="Location" />
                   <TableHead title="Distance (km)" />
+                  <TableHead title="Hits on pref" />
+
                   <TableHead title="Action" />
                 </tr>
               </thead>
@@ -215,6 +223,9 @@ export default function Preferences() {
                       </td>
                       <td className="px-8 py-4 border-2 border-[#ecc999]">
                         {j.distance} km
+                      </td>
+                      <td className="px-8 py-4 border-2 border-[#ecc999]">
+                        {j.hit_count}
                       </td>
                       <td className="px-8 py-4 border-2 border-[#ecc999]">
                         <AuthButton

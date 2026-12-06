@@ -48,18 +48,27 @@ export const getPreferences: RequestHandler = async (req, res, next) => {
   const userId = req.userId;
 
   if (!userId) {
-    return res.status(400).json({ error: "Not authenticated." });
+    return res.status(401).json({ error: "Not authenticated." });
   }
 
   try {
     const result = await pool.query<JobPreference>(
-      "SELECT * FROM JOB_PREFERENCES WHERE user_id = $1",
+      `
+      SELECT
+        p.id,
+        p.job_title,
+        p.location,
+        p.distance,
+        p.active,        
+        COUNT(m.preference_id)::int AS hit_count
+      FROM job_preferences p
+      LEFT JOIN job_matches m ON m.preference_id = p.id
+      WHERE p.user_id = $1
+      GROUP BY p.id
+      ORDER BY hit_count DESC, p.job_title ASC
+      `,
       [userId],
     );
-
-    // if (result.rows.length === 0) {
-    //   return res.status(204).json({ error: "No preferences set yet" });
-    // }
 
     return res.status(200).json(result.rows);
   } catch (error) {

@@ -54,7 +54,7 @@ function AppRoutes() {
       />
       <Route path="/me-no-remember" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={user ? <Preferences /> : <LandingPage />} />
     </Routes>
   );
 }
