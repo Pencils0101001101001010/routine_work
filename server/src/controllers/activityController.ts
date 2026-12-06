@@ -4,8 +4,8 @@ import type { HeatmapActivity } from "../types/index.js";
 
 const getLevel = (count: number): HeatmapActivity["level"] => {
   if (count > 20) return 4;
-  if (count >= 11) return 3;
-  if (count >= 5) return 2;
+  if (count >= 6) return 3;
+  if (count >= 3) return 2;
   return 1;
 };
 
