@@ -1,4 +1,4 @@
-import type { GroupedSearch } from "../types/index.js";
+import type { GroupedSearch, JobMatch } from "../types/index.js";
 import {
   getActivePreferences,
   markChecked,
@@ -48,7 +48,7 @@ export async function runMatchJob(): Promise<void> {
   );
   const MAX_RETRIES = 2;
 
-  console.log("-------------Starting Cron Job----------------");
+  // console.log("-------------Starting Cron Job----------------");
 
   for (const search of groupedSearches) {
     let jobs;
@@ -94,50 +94,98 @@ export async function runMatchJob(): Promise<void> {
           }
         }
 
-        for (const match of newMatches) {
-          const trackingId = randomUUID();
-          let result = await sendMatchNotification(
-            user.email,
-            match,
-            trackingId,
-          );
+        if (newMatches.length > 0) {
+          const tracked = newMatches.map((match) => ({
+            ...match,
+            trackingId: randomUUID(),
+          }));
 
-          for (let i = 0; i < MAX_RETRIES; i++) {
-            //retry failed mails
+          const send = () =>
+            sendMatchNotification(
+              user.email,
+              tracked,
+              search.jobTitle,
+              search.location,
+            );
+
+          let result = await send();
+
+          for (let i = 0; i < MAX_RETRIES && !result.success; i++) {
+            console.warn(
+              `Retry ${i + 1} for ${user.email} (${tracked.length} jobs)`,
+            );
+            await sleep(1500);
+            result = await send();
+          }
+
+          for (const match of tracked) {
+            await logNotification(
+              match.trackingId,
+              user.userId,
+              match.id,
+              match.title,
+              match.company,
+              result.success ? "sent" : "failed",
+              match.sourceUrl,
+              match.externalJobId,
+            );
+
             if (!result.success) {
-              console.warn(`Retry ${i + 1} for ${user.email} (${match.title})`);
-              await new Promise((resolve) => setTimeout(resolve, 1500));
-              result = await sendMatchNotification(
-                user.email,
-                match,
-                trackingId,
-              );
-              if (result.success) break;
+              // let tomorrow's run retry this job
+              await pool.query("DELETE FROM job_matches WHERE id = $1", [
+                match.id,
+              ]);
             }
           }
-
-          await logNotification(
-            trackingId,
-            user.userId,
-            match.id,
-            match.title,
-            match.company,
-            result.success ? "sent" : "failed",
-            match.sourceUrl,
-            match.externalJobId,
-          );
-
-          if (!result.success) {
-            // let tomorrow's run retry this job
-            await pool.query("DELETE FROM job_matches WHERE id = $1", [
-              match.id,
-            ]);
-          }
         }
+
+        // for (const match of newMatches) {
+        //   // console.log(newMatches);
+        //   const trackingId = randomUUID();
+        //   // let result = await sendMatchNotification(
+        //   //   user.email,
+        //   //   match,
+        //   //   newMatches,
+        //   //   trackingId,
+        //   // );
+
+        //   for (let i = 0; i < MAX_RETRIES; i++) {
+        //     //retry failed mails
+        //     if (!result?.success) {
+        //       console.warn(`Retry ${i + 1} for ${user.email} (${match.title})`);
+        //       await new Promise((resolve) => setTimeout(resolve, 1500));
+        //       result = await sendMatchNotification(
+        //         user.email,
+
+        //         newMatches,
+        //         trackingId,
+        //       );
+        //       if (result.success) break;
+        //     }
+        //   }
+
+        //   await logNotification(
+        //     trackingId,
+        //     user.userId,
+        //     match.id,
+        //     match.title,
+        //     match.company,
+        //     result?.success ? "sent" : "failed",
+        //     match.sourceUrl,
+        //     match.externalJobId,
+        //   );
+
+        //   if (!result?.success) {
+        //     // let tomorrow's run retry this job
+        //     await pool.query("DELETE FROM job_matches WHERE id = $1", [
+        //       match.id,
+        //     ]);
+        //   }
+        // }
       } catch (err) {
         console.error(`Error processing preference ${user.preferenceId}:`, err);
       } finally {
-        console.log("-------------Finished with cron job-------------------");
+        // console.log("-------------Finished with cron job-------------------");
         await markChecked(user.preferenceId);
       }
     }
