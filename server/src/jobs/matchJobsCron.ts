@@ -138,50 +138,6 @@ export async function runMatchJob(): Promise<void> {
             }
           }
         }
-
-        // for (const match of newMatches) {
-        //   // console.log(newMatches);
-        //   const trackingId = randomUUID();
-        //   // let result = await sendMatchNotification(
-        //   //   user.email,
-        //   //   match,
-        //   //   newMatches,
-        //   //   trackingId,
-        //   // );
-
-        //   for (let i = 0; i < MAX_RETRIES; i++) {
-        //     //retry failed mails
-        //     if (!result?.success) {
-        //       console.warn(`Retry ${i + 1} for ${user.email} (${match.title})`);
-        //       await new Promise((resolve) => setTimeout(resolve, 1500));
-        //       result = await sendMatchNotification(
-        //         user.email,
-
-        //         newMatches,
-        //         trackingId,
-        //       );
-        //       if (result.success) break;
-        //     }
-        //   }
-
-        //   await logNotification(
-        //     trackingId,
-        //     user.userId,
-        //     match.id,
-        //     match.title,
-        //     match.company,
-        //     result?.success ? "sent" : "failed",
-        //     match.sourceUrl,
-        //     match.externalJobId,
-        //   );
-
-        //   if (!result?.success) {
-        //     // let tomorrow's run retry this job
-        //     await pool.query("DELETE FROM job_matches WHERE id = $1", [
-        //       match.id,
-        //     ]);
-        //   }
-        // }
       } catch (err) {
         console.error(`Error processing preference ${user.preferenceId}:`, err);
       } finally {
@@ -191,3 +147,48 @@ export async function runMatchJob(): Promise<void> {
     }
   }
 }
+
+// old loop to send idividual email per preference
+// for (const match of newMatches) {
+//   // console.log(newMatches);
+//   const trackingId = randomUUID();
+//   // let result = await sendMatchNotification(
+//   //   user.email,
+//   //   match,
+//   //   newMatches,
+//   //   trackingId,
+//   // );
+
+//   for (let i = 0; i < MAX_RETRIES; i++) {
+//     //retry failed mails
+//     if (!result?.success) {
+//       console.warn(`Retry ${i + 1} for ${user.email} (${match.title})`);
+//       await new Promise((resolve) => setTimeout(resolve, 1500));
+//       result = await sendMatchNotification(
+//         user.email,
+
+//         newMatches,
+//         trackingId,
+//       );
+//       if (result.success) break;
+//     }
+//   }
+
+//   await logNotification(
+//     trackingId,
+//     user.userId,
+//     match.id,
+//     match.title,
+//     match.company,
+//     result?.success ? "sent" : "failed",
+//     match.sourceUrl,
+//     match.externalJobId,
+//   );
+
+//   if (!result?.success) {
+//     // let tomorrow's run retry this job
+//     await pool.query("DELETE FROM job_matches WHERE id = $1", [
+//       match.id,
+//     ]);
+//   }
+// }
